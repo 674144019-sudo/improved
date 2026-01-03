@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBER ROCKET - NEON EDITION</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00d2ff;
+            --accent: #f1c40f;
+            --danger: #ff4757;
+            --success: #2ecc71;
+            --bg-dark: rgba(2, 8, 20, 0.9);
+            --neon-blue: 0 0 10px #00d2ff, 0 0 20px rgba(0, 210, 255, 0.5);
+            --neon-gold: 0 0 10px #f1c40f, 0 0 20px rgba(241, 196, 15, 0.5);
+        }
+
+        body { 
+            margin: 0; background: #000; font-family: 'Chakra Petch', sans-serif; 
+            overflow: hidden; color: #fff; cursor: none;
+        }
+
+        .en { font-family: 'Orbitron', sans-serif; letter-spacing: 2px; }
+        canvas { display: block; filter: brightness(1.2) contrast(1.1); }
+
+        .screen { 
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            text-align: center; background: var(--bg-dark); 
+            padding: 40px; border-radius: 20px; 
+            box-shadow: 0 0 40px rgba(0, 210, 255, 0.2), inset 0 0 20px rgba(0, 210, 255, 0.1); 
+            z-index: 100; width: 85%; max-width: 800px; 
+            border: 2px solid rgba(0, 210, 255, 0.3);
+            backdrop-filter: blur(15px);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translate(-50%, -45%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+
+        h1 { 
+            font-family: 'Orbitron', sans-serif; 
+            font-size: 55px; font-weight: 900;
+            color: #fff; text-shadow: var(--neon-blue); 
+            margin: 0; text-transform: uppercase;
+            letter-spacing: 5px;
+        }
+
+        .thai-title { font-size: 20px; color: var(--primary); opacity: 0.9; margin-top: 5px; font-weight: bold; }
+
+        input { 
+            padding: 15px; font-size: 20px; border-radius: 5px; 
+            border: 1px solid var(--primary); 
+            background: rgba(0, 20, 40, 0.6); color: #fff; 
+            width: 80%; text-align: center; margin: 10px 0; outline: none; 
+            font-family: 'Orbitron', sans-serif;
+            box-shadow: inset 0 0 10px rgba(0, 210, 255, 0.2);
+            transition: 0.3s;
+        }
+        input:focus { border-color: var(--accent); box-shadow: var(--neon-gold); }
+
+        .btn-highlight { 
+            padding: 15px 35px; font-size: 18px; font-weight: bold; 
+            background: transparent; color: var(--primary); 
+            display: inline-block; margin-top: 20px; 
+            border: 2px solid var(--primary); border-radius: 5px;
+            cursor: pointer; transition: 0.3s;
+            text-shadow: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.3);
+            font-family: 'Orbitron', sans-serif;
+            text-decoration: none;
+        }
+        .btn-highlight:hover { background: var(--primary); color: #000; box-shadow: var(--neon-blue); }
+
+        .ship-option { 
+            display: inline-block; width: 130px; padding: 15px; margin: 10px; 
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; 
+            background: rgba(255,255,255,0.02); transition: 0.3s;
+        }
+        .ship-option.selected { 
+            border-color: var(--accent); background: rgba(241,196,15,0.1); 
+            transform: scale(1.1); box-shadow: var(--neon-gold); 
+        }
+
+        #game-ui { position: fixed; width: 100%; top: 0; pointer-events: none; }
+        .hud-card { 
+            background: rgba(0, 10, 30, 0.8); 
+            border: 1px solid var(--primary); padding: 12px 20px; 
+            border-radius: 0 0 15px 15px; backdrop-filter: blur(10px);
+            font-family: 'Orbitron', sans-serif;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        
+        .shield-container { width: 180px; height: 8px; background: rgba(255,255,255,0.1); border-radius: 5px; margin-top: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); }
+        #shield-bar { width: 100%; height: 100%; background: var(--primary); transition: 0.5s; box-shadow: 0 0 10px var(--primary); }
+
+        #overlay-screen { 
+            display: none; position: absolute; top: 50%; left: 50%; 
+            transform: translate(-50%, -50%); background: rgba(1, 5, 15, 0.98); 
+            padding: 35px; border-radius: 15px; z-index: 300; 
+            width: 85%; max-width: 750px; border: 2px solid var(--primary);
+            box-shadow: 0 0 50px rgba(0, 210, 255, 0.4);
+        }
+        .ans-item { 
+            padding: 12px; border: 1px solid rgba(0,210,255,0.3); 
+            margin-top: 8px; border-radius: 5px; font-size: 18px; 
+            text-align: left; background: rgba(255,255,255,0.02); 
+            transition: 0.2s; cursor: pointer;
+        }
+        .ans-item.selected { border-color: var(--accent); background: rgba(241,196,15,0.15); color: var(--accent); padding-left: 25px; }
+        .ans-item.correct { background: var(--success) !important; color: #000; font-weight: bold; }
+        .ans-item.wrong { background: var(--danger) !important; color: #fff; }
+    </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="screen-name" class="screen">
+    <h1>CYBER ROCKET</h1>
+    <div class="thai-title">หน่วยพิทักษ์ไซเบอร์</div>
+    <div style="margin-top: 25px;">
+        <input type="text" id="playerName" class="en" placeholder="ENTER PILOT NAME" maxlength="15" autofocus>
+        <br>
+        <input type="number" id="playerSeat" class="en" placeholder="ID" min="1" max="50" style="width:120px">
+    </div>
+    <div class="btn-highlight en" onclick="handleStart()">ENGAGE [ENTER]</div>
+</div>
+
+<div id="screen-how" class="screen" style="display:none;">
+    <h2 class="en" style="color:var(--accent)">[ MISSION MANUAL ]</h2>
+    <div style="display: flex; justify-content: space-around; gap: 20px; margin-top: 15px;">
+        <div style="flex: 1; text-align: left; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; border: 1px solid var(--primary);">
+            <div class="en" style="color: var(--primary); font-weight: bold; margin-bottom: 8px;">> CONTROLS</div>
+            <p style="font-size: 14px; margin: 4px 0;">• <b>W,A,S,D</b> หรือ <b>ปุ่มลูกศร</b></p>
+            <p style="font-size: 14px; margin: 4px 0;">• <b>Enter</b> เพื่อตกลง</p>
+        </div>
+        <div style="flex: 1; text-align: left; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; border: 1px solid var(--accent);">
+            <div class="en" style="color: var(--accent); font-weight: bold; margin-bottom: 8px;">> OBJECTIVES</div>
+            <p style="font-size: 14px; margin: 4px 0;">• เก็บ <b>📟</b> กู้ข้อมูล (10 ข้อ/ด่าน)</p>
+            <p style="font-size: 14px; margin: 4px 0;">• หลบ <b>👾</b> ไวรัสร้ายแรง</p>
+        </div>
+    </div>
+    <div class="btn-highlight en" onclick="goToShipSelect()">START MISSION [ENTER]</div>
+</div>
+
+<div id="screen-ship" class="screen" style="display:none;">
+    <h2 class="en" style="color:var(--primary)">SELECT SPACECRAFT</h2>
+    <div id="ship-list">
+        <div class="ship-option" id="ship-0" onclick="shipIdx=0;updateShipMenu()"><div style="font-size:45px;">🛸</div><p>SCOUT-X</p></div>
+        <div class="ship-option" id="ship-1" onclick="shipIdx=1;updateShipMenu()"><div style="font-size:45px;">🚀</div><p>TANKER-01</p></div>
+        <div class="ship-option" id="ship-2" onclick="shipIdx=2;updateShipMenu()"><div style="font-size:45px;">🛰️</div><p>FALCON-9</p></div>
+    </div>
+    <br>
+    <div class="btn-highlight en" onclick="confirmShip()">CONFIRM [ENTER]</div>
+</div>
+
+<div id="screen-level" class="screen" style="display:none;">
+    <h2 class="en" style="color:var(--primary)">SECTOR SELECTION</h2>
+    <div id="level-list"></div>
+    <p class="en" style="font-size:11px; color:var(--primary); margin-top:15px;">NAVIGATE WITH [W/S] & [ENTER]</p>
+</div>
+
+<div id="screen-pre-review" class="screen" style="display:none;">
+    <h2 id="briefing-title" class="en"></h2>
+    <div id="pre-review-content" style="text-align:left; max-height: 250px; overflow-y: auto; font-size: 14px;"></div>
+    <div class="btn-highlight en" onclick="launchMission()">LAUNCH [ENTER]</div>
+</div>
+
+<div id="screen-summary" class="screen" style="display:none;">
+    <h1 class="en" style="color: var(--accent);">MISSION COMPLETE</h1>
+    <div class="hud-card" style="display:inline-block; margin: 20px; border-color: var(--accent);">
+        <span class="en">TOTAL SCORE</span><br>
+        <span id="final-score" style="font-size:50px; color:var(--accent);">0</span> <span class="en">/ 10</span>
+    </div>
+    <br>
+    <div class="btn-highlight en" onclick="location.reload()">REBOOT [ENTER]</div>
+</div>
+
+<div id="game-ui" style="display:none;">
+    <div style="display:flex; justify-content: space-between; padding: 0 15px;">
+        <div class="hud-card" style="border-left: 5px solid var(--primary);">
+            <div id="ui-info" class="en" style="font-size:12px; color:var(--primary);"></div>
+            <div class="shield-container"><div id="shield-bar"></div></div>
+            <div id="ui-lives-text" class="en" style="font-size:10px; margin-top:4px;">SHIELD STATUS: NOMINAL</div>
+        </div>
+        <div class="hud-card" style="border-right: 5px solid var(--accent);">
+            <div class="en" style="font-size:10px; color:var(--accent);">RECOVERED</div>
+            <span id="ui-score" class="en" style="font-size:28px; font-weight:bold;">0.0</span>
+        </div>
+    </div>
+</div>
+
+<div id="overlay-screen">
+    <div id="overlay-content"></div>
+</div>
+
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(freq, type, duration) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+}
+
+const sfx = {
+    collect: () => { playSound(800, 'sine', 0.2); setTimeout(()=>playSound(1200, 'sine', 0.2), 50); },
+    hit: () => playSound(150, 'sawtooth', 0.3),
+    correct: () => { playSound(600, 'square', 0.1); setTimeout(()=>playSound(900, 'square', 0.3), 100); },
+    wrong: () => { playSound(300, 'sawtooth', 0.2); playSound(200, 'sawtooth', 0.4); }
+};
+
+// --- โจทย์ 20 ข้อต่อด่าน (รวม 60 ข้อ) ---
+const bigQuizPool = {
+    1: [
+        {q:"รหัสผ่านใด 'ปลอดภัยที่สุด'?", a:2, opts:["123456", "password", "Cyber@2025#Safe", "วันเกิด"], why:"ต้องมีพิมพ์ใหญ่ พิมพ์เล็ก ตัวเลข และสัญลักษณ์"},
+        {q:"2FA หมายถึงอะไร?", a:1, opts:["ส่งไฟล์ 2 รอบ", "ยืนยันตัวตน 2 ชั้น", "รหัสผ่าน 2 ชุด", "ใช้คอม 2 เครื่อง"], why:"2FA ช่วยป้องกันบัญชีได้ดีเยี่ยม"},
+        {q:"OTP มีไว้เพื่ออะไร?", a:0, opts:["รหัสผ่านใช้ครั้งเดียว", "คูปองส่วนลด", "ชื่อโปรแกรม", "รหัส Wi-Fi"], why:"OTP ห้ามแชร์ให้คนอื่นเด็ดขาด"},
+        {q:"Digital Footprint คืออะไร?", a:1, opts:["รอยเท้าหุ่นยนต์", "ร่องรอยกิจกรรมออนไลน์", "ประวัติการเรียน", "ที่อยู่อีเมล"], why:"ทุกอย่างที่ทำออนไลน์จะถูกบันทึกไว้"},
+        {q:"HTTPS แตกต่างจาก HTTP อย่างไร?", a:2, opts:["เร็วกว่า", "รูปภาพชัดกว่า", "มีการเข้ารหัสข้อมูล", "ราคาถูกกว่า"], why:"S ย่อมาจาก Secure ข้อมูลถูกเข้ารหัส"},
+        {q:"การตั้งรหัสผ่านควรเลี่ยงอะไร?", a:0, opts:["วันเดือนปีเกิด", "สัญลักษณ์แปลกๆ", "คำภาษาอังกฤษยาวๆ", "ตัวเลขผสมตัวอักษร"], why:"ข้อมูลส่วนตัวคาดเดาได้ง่ายเกินไป"},
+        {q:"Public Wi-Fi เสี่ยงเรื่องใด?", a:1, opts:["อินเทอร์เน็ตช้า", "โดนดักฟังข้อมูล", "แบตเตอรี่หมดไว", "โฆษณาเยอะ"], why:"แฮกเกอร์อาจสร้างจุดเชื่อมต่อปลอมได้"},
+        {q:"ควรเปลี่ยนรหัสผ่านบ่อยแค่ไหน?", a:2, opts:["ทุกวัน", "ไม่ต้องเปลี่ยน", "ทุก 3-6 เดือน", "ปีละ 10 ครั้ง"], why:"เพื่อลดโอกาสการโดนเดาข้อมูลสำเร็จ"},
+        {q:"Social Engineering คืออะไร?", a:0, opts:["การหลอกลวงทางจิตวิทยา", "การซ่อมโซเชียล", "การเขียนโปรแกรม", "การผลิตคอมพิวเตอร์"], why:"แฮกเกอร์หลอกให้เราเผยความลับเอง"},
+        {q:"การ Lock หน้าจอคอมพิวเตอร์สำคัญอย่างไร?", a:1, opts:["ให้คอมพักผ่อน", "ป้องกันคนอื่นแอบดูข้อมูล", "ประหยัดไฟ", "ให้คอมทำงานไวขึ้น"], why:"เพื่อความปลอดภัยของข้อมูลส่วนตัว"},
+        {q:"ถ้ามีคนขอ OTP ทางโทรศัพท์ควรทำอย่างไร?", a:2, opts:["บอกไปทันที", "ถามหาเหตุผล", "ห้ามให้เด็ดขาด", "ส่งเป็น SMS แทน"], why:"OTP เป็นความลับสุดยอดที่ระบบส่งมาหาเราเท่านั้น"},
+        {q:"Vishing คือการหลอกลวงผ่านช่องทางใด?", a:0, opts:["การโทรศัพท์", "อีเมลปลอม", "จดหมาย", "ป้ายโฆษณา"], why:"Voice Phishing คือการใช้เสียงหลอกลวง"},
+        {q:"ทำไมห้ามใช้รหัสผ่านซ้ำกันทุกเว็บ?", a:1, opts:["จำยาก", "ถ้าหลุดที่หนึ่ง จะหลุดหมดทุกที่", "เปลืองหน่วยความจำ", "ผิดกฎหมาย"], why:"เพื่อจำกัดความเสียหายหากบัญชีใดบัญชีหนึ่งโดนแฮก"},
+        {q:"Biometrics คือการยืนยันตัวตนแบบใด?", a:2, opts:["ใช้บัตรประชาชน", "ใช้ชื่อพ่อแม่", "ใช้ลักษณะทางกายภาพ", "ใช้อีเมล"], why:"เช่น ลายนิ้วมือ ม่านตา หรือใบหน้า"},
+        {q:"รหัสผ่าน 123456 ใช้เวลานานแค่ไหนในการแฮก?", a:0, opts:["ไม่ถึง 1 วินาที", "1 ชั่วโมง", "1 วัน", "ไม่มีทางแฮกได้"], why:"เป็นรหัสที่ง่ายที่สุดในโลก"},
+        {q:"ควรทำอย่างไรเมื่อทำโทรศัพท์หาย?", a:1, opts:["ซื้อเครื่องใหม่", "แจ้งระงับซิมและล้างข้อมูล", "รอคนโทรกลับ", "เฉยๆ"], why:"เพื่อป้องกันคนเข้าถึงแอปธนาคารหรือข้อมูลส่วนตัว"},
+        {q:"Phishing คืออะไร?", a:0, opts:["อีเมลหลอกลวง", "การตกปลาออนไลน์", "การซ่อมคอม", "แอปพลิเคชัน"], why:"หลอกให้กรอกข้อมูลสำคัญในเว็บปลอม"},
+        {q:"Backup ข้อมูลมีประโยชน์อย่างไร?", a:2, opts:["เพิ่มความเร็วเน็ต", "ลบไวรัสอัตโนมัติ", "กู้คืนข้อมูลเมื่อสูญหาย", "ทำให้เครื่องสวยขึ้น"], why:"ป้องกันเหตุการณ์ไม่คาดฝัน"},
+        {q:"เว็บที่ปลอดภัยต้องมีสัญลักษณ์อะไร?", a:0, opts:["รูปกุญแจล็อค", "รูปยิ้ม", "รูปคอมพิวเตอร์", "รูปดาว"], why:"แสดงถึงการมี SSL Certificate"},
+        {q:"พฤติกรรมใดเสี่ยงที่สุด?", a:1, opts:["ปิดคอมหลังใช้", "คลิกลิงก์จากคนไม่รู้จัก", "อัปเดตแอปเสมอ", "ลบประวัติการท่องเว็บ"], why:"ลิงก์แปลกปลอมอาจนำไปสู่มัลแวร์"}
+    ],
+    2: [
+        {q:"Cyberbullying คืออะไร?", a:0, opts:["การรังแกออนไลน์", "การแชร์ความรู้", "การแข่งเกม", "การเรียนออนไลน์"], why:"สร้างผลกระทบต่อจิตใจผู้อื่นอย่างรุนแรง"},
+        {q:"PDPA คุ้มครองอะไร?", a:1, opts:["สัตว์ป่า", "ข้อมูลส่วนบุคคล", "การจราจร", "ลิขสิทธิ์เพลง"], why:"ป้องกันการนำข้อมูลไปใช้โดยไม่ได้รับอนุญาต"},
+        {q:"การ Copy งานคนอื่นเรียกว่าอะไร?", a:2, opts:["การแบ่งปัน", "การยืมข้อมูล", "Plagiarism", "การอ้างอิง"], why:"เป็นการละเมิดทรัพย์สินทางปัญญา"},
+        {q:"Netiquette คืออะไร?", a:0, opts:["มารยาทเน็ต", "ความเร็วเน็ต", "การเชื่อมต่อ", "ชื่อโปรแกรม"], why:"กติกาการอยู่ร่วมกันในสังคมออนไลน์"},
+        {q:"Fake News ส่งผลเสียอย่างไร?", a:1, opts:["เน็ตช้าลง", "สร้างความแตกแยกและเข้าใจผิด", "ไวรัสติดเครื่อง", "เปลืองแบต"], why:"ทำให้เกิดความโกลาหลในสังคม"},
+        {q:"ถ้าเพื่อนโดนรังแกออนไลน์ควรทำอย่างไร?", a:2, opts:["ไปรังแกคืน", "แชร์ให้ทุกคนเห็น", "ให้กำลังใจและช่วยรายงาน", "เพิกเฉย"], why:"การสนับสนุนเหยื่อเป็นสิ่งที่ถูกต้อง"},
+        {q:"สิทธิในการถูกลืม (Right to be Forgotten) คืออะไร?", a:0, opts:["สิทธิขอให้ลบข้อมูลส่วนตัว", "การลืมรหัสผ่าน", "การลบไฟล์ขยะ", "การปิดบัญชีเอง"], why:"เรามีสิทธิขอให้ลบข้อมูลที่ไม่อยากให้อยู่บนระบบ"},
+        {q:"การอ้างอิงแหล่งที่มาดีอย่างไร?", a:1, opts:["ทำให้งานยาวขึ้น", "ให้เกียรติเจ้าของผลงาน", "เพิ่มคะแนน", "ป้องกันไวรัส"], why:"เป็นการแสดงจริยธรรมดิจิทัลที่ดี"},
+        {q:"Clickbait มีลักษณะอย่างไร?", a:2, opts:["ข่าวที่น่าเชื่อถือ", "โฆษณาสินค้า", "พาดหัวเกินจริงให้คนคลิก", "บทความวิชาการ"], why:"มักเป็นข้อมูลปลอมหรือโฆษณาแฝง"},
+        {q:"การแชร์รูปเพื่อนที่ดูไม่ดีควรทำหรือไม่?", a:0, opts:["ไม่ควร เพราะละเมิดความเป็นส่วนตัว", "ทำได้เพื่อความตลก", "ทำได้ถ้าเพื่อนไม่รู้", "ทำได้ถ้าปิดหน้าเพื่อน"], why:"ต้องเคารพความเป็นส่วนตัวของผู้อื่น"},
+        {q:"Digital Citizenship คืออะไร?", a:1, opts:["การขายคอมพิวเตอร์", "พลเมืองดิจิทัลที่ดี", "การเป็นเจ้าของเว็บ", "การสร้างหุ่นยนต์"], why:"การใช้เทคโนโลยีอย่างมีความรับผิดชอบ"},
+        {q:"การด่าทอผู้อื่นในคอมเมนต์ผิดกฎหมายใด?", a:2, opts:["กฎหมายประมง", "กฎหมายที่ดิน", "พ.ร.บ. คอมพิวเตอร์", "ไม่มีกฎหมายห้าม"], why:"อาจมีความผิดฐานหมิ่นประมาทหรือนำข้อมูลเท็จเข้าสู่ระบบ"},
+        {q:"Sharenting หมายถึงพฤติกรรมใด?", a:0, opts:["พ่อแม่โพสต์รูปลูกมากเกินไป", "การแบ่งปันไฟล์", "การซื้อของให้เพื่อน", "การแฮกไอดีพ่อแม่"], why:"อาจส่งผลเสียต่อความเป็นส่วนตัวของเด็กในอนาคต"},
+        {q:"ลิขสิทธิ์ (Copyright) คุ้มครองงานประเภทใด?", a:1, opts:["ความคิดในใจ", "งานที่สร้างสรรค์ขึ้นมาแล้ว", "สูตรคูณ", "ชื่อเล่น"], why:"คุ้มครองผลงานที่แสดงออกเชิงสร้างสรรค์"},
+        {q:"Creative Commons คืออะไร?", a:2, opts:["กลุ่มคนรักคอม", "แอปแต่งรูป", "สัญญาอนุญาตให้ใช้ผลงาน", "โปรแกรมไวรัส"], why:"ช่วยให้แชร์ผลงานภายใต้เงื่อนไขที่กำหนด"},
+        {q:"การสะกดรอยตามออนไลน์เรียกว่าอะไร?", a:0, opts:["Cyberstalking", "Gaming", "Streaming", "Blogging"], why:"เป็นการรุกรานความเป็นส่วนตัว"},
+        {q:"การแชร์ข่าวโดยไม่ตรวจสอบเรียกว่าอะไร?", a:1, opts:["ความฉลาดดิจิทัล", "การขาดวิจารณญาณ", "ความใจกว้าง", "ความเร็ว"], why:"ทำให้ Fake News แพร่กระจาย"},
+        {q:"Digital Literacy คืออะไร?", a:2, opts:["การพิมพ์งานไว", "การจำรุ่นคอม", "ทักษะความเข้าใจสื่อดิจิทัล", "การวาดรูปดิจิทัล"], why:"ทักษะสำคัญในการแยกแยะข้อมูล"},
+        {q:"Dooced คืออะไร?", a:0, opts:["การโดนไล่ออกเพราะโพสต์โซเชียล", "การโดนแฮกไอดี", "การโดนไวรัสกิน", "การโดนโกงเงิน"], why:"ต้องระวังสิ่งที่เราโพสต์เกี่ยวกับที่ทำงาน"},
+        {q:"ข้อใดคือการให้เกียรติผู้อื่นออนไลน์?", a:1, opts:["ทักแชทซ้ำๆ", "ใช้ถ้อยคำสุภาพ", "แอบดูความลับเพื่อน", "แท็กรูปเพื่อนตอนเผลอ"], why:"มารยาทพื้นฐานที่สำคัญที่สุด"}
+    ],
+    3: [
+        {q:"Ransomware ทำอะไรกับเครื่องเรา?", a:1, opts:["ขโมยเครื่อง", "ล็อกไฟล์เรียกค่าไถ่", "เพิ่มความเร็วเน็ต", "ส่งอีเมลโฆษณา"], why:"ต้องจ่ายเงินถึงจะได้รหัสปลดล็อกไฟล์"},
+        {q:"Firewall เปรียบได้กับอะไร?", a:0, opts:["กำแพงตรวจข้อมูล", "พัดลมระบายความร้อน", "หน้าจอคอม", "เมาส์"], why:"กรองข้อมูลที่เข้า-ออกจากเครือข่าย"},
+        {q:"Trojan Horse แอบมาในรูปแบบใด?", a:2, opts:["ม้าจริงๆ", "อีเมลขยะ", "แฝงมากับโปรแกรมที่ดูดี", "รูปภาพ"], why:"หลอกให้เราติดตั้งมัลแวร์เอง"},
+        {q:"Worm แตกต่างจากไวรัสทั่วไปอย่างไร?", a:0, opts:["แพร่กระจายเองได้ทางเน็ต", "ลบตัวเองได้", "ราคาแพงกว่า", "ตัวเล็กกว่า"], why:"ไม่ต้องการการช่วยเหลือจากมนุษย์ในการแพร่กระจาย"},
+        {q:"Spyware มีหน้าที่อะไร?", a:1, opts:["กำจัดไวรัส", "แอบดูพฤติกรรมและขโมยข้อมูล", "ซ่อมคอม", "เล่นเกมแทนเรา"], why:"จะส่งข้อมูลส่วนตัวเรากลับไปให้แฮกเกอร์"},
+        {q:"Adware คืออะไร?", a:2, opts:["ซอฟต์แวร์ป้องกัน", "ตัวช่วยดาวน์โหลด", "มัลแวร์ที่เน้นแสดงโฆษณา", "แอปแต่งรูป"], why:"สร้างความรำคาญและอาจแฝงภัยเงียบ"},
+        {q:"Botnet คืออะไร?", a:0, opts:["เครือข่ายคอมพิวเตอร์ที่ถูกควบคุม", "หุ่นยนต์ทำความสะอาด", "อินเทอร์เน็ตความเร็วสูง", "ชื่อเกมออนไลน์"], why:"ถูกใช้โจมตีเว็บไซต์อื่น (DDoS)"},
+        {q:"DDoS คือการโจมตีแบบใด?", a:1, opts:["การขโมยรหัส", "การส่งข้อมูลจำนวนมากจนเว็บล่ม", "การแอบฟังโทรศัพท์", "การลบไฟล์ทิ้ง"], why:"ทำให้ผู้ใช้บริการจริงเข้าถึงไม่ได้"},
+        {q:"Keylogger แอบบันทึกอะไร?", a:2, opts:["เสียงรอบตัว", "รูปภาพจากกล้อง", "การกดแป้นพิมพ์", "พิกัด GPS"], why:"แฮกเกอร์จะได้รหัสผ่านที่เราพิมพ์ลงไป"},
+        {q:"Rootkit คือมัลแวร์ที่เน้นเรื่องใด?", a:0, opts:["การซ่อนตัวในระดับลึก", "การเรียกค่าไถ่", "การลบหน้าจอ", "การเพิ่มเสียง"], why:"ทำให้ตรวจพบและกำจัดได้ยากมาก"},
+        {q:"Zero-day Vulnerability คืออะไร?", a:1, opts:["ช่องโหว่ที่คนรู้มานานแล้ว", "ช่องโหว่ที่ยังไม่มีวิธีแก้ไข", "โปรแกรมลบไวรัส", "รหัสลับ"], why:"แฮกเกอร์มักใช้โจมตีทันทีก่อนจะมีการอัปเดต"},
+        {q:"Antivirus ควรทำงานอย่างไร?", a:2, opts:["ทำงานเมื่อคอมเสีย", "ทำงานเฉพาะตอนเล่นเน็ต", "ทำงานแบบ Real-time", "ไม่ต้องทำงาน"], why:"เพื่อป้องกันภัยคุกคามตลอดเวลา"},
+        {q:"Malvertising คืออะไร?", a:0, opts:["โฆษณาที่แฝงมัลแวร์", "การซื้อโฆษณาปลอม", "การลบโฆษณา", "การรีวิวสินค้า"], why:"แค่คลิกโฆษณาก็อาจติดมัลแวร์ได้"},
+        {q:"การอัปเดต OS (Windows/iOS) สำคัญอย่างไร?", a:1, opts:["ทำให้เครื่องช้าลง", "เพื่อปิดช่องโหว่ความปลอดภัย", "เพื่อเปลี่ยนพื้นหลัง", "ไม่สำคัญ"], why:"Patch จะมาพร้อมการแก้ไขความปลอดภัยใหม่ๆ"},
+        {q:"Social Media ภัยที่พบบ่อยที่สุดคือ?", a:2, opts:["จอดับ", "เน็ตหลุด", "การถูกปลอมบัญชี", "แบตเสื่อม"], why:"แฮกเกอร์แอบอ้างเป็นเราเพื่อไปหลอกเงินผู้อื่น"},
+        {q:"USB Drive จากคนอื่นเสี่ยงเรื่องใด?", a:0, opts:["ติดมัลแวร์โดยไม่รู้ตัว", "ทำให้ USB เสีย", "ความจำเต็ม", "คอมพิวเตอร์ร้อน"], why:"มัลแวร์อาจทำงานอัตโนมัติเมื่อเสียบ"},
+        {q:"SQL Injection คือการโจมตีเป้าหมายใด?", a:1, opts:["ตัวเครื่องคอม", "ฐานข้อมูลเว็บไซต์", "สายไฟ", "แป้นพิมพ์"], why:"แฮกเกอร์สั่งให้ฐานข้อมูลเผยความลับออกมา"},
+        {q:"Defacement คืออะไร?", a:2, opts:["การทำลายคอม", "การแฮกอีเมล", "การเปลี่ยนหน้าตาเว็บไซต์", "การปิดเน็ต"], why:"แฮกเกอร์แอบเปลี่ยนหน้าเว็บเพื่อประจาน"},
+        {q:"Sandboxing คือเทคนิคใด?", a:0, opts:["การรันโปรแกรมในพื้นที่จำกัด", "การเล่นเกมก่อทราย", "การล้างแคช", "การแช่แข็งข้อมูล"], why:"เพื่อทดสอบมัลแวร์ไม่ให้หลุดไปกระทบเครื่องจริง"},
+        {q:"อะไรคือสัญญาณว่าเครื่องติดมัลแวร์?", a:1, opts:["เครื่องเย็นผิดปกติ", "เครื่องทำงานช้าและมีป๊อปอัปแปลกๆ", "ไฟดับ", "เสียงดัง"], why:"มัลแวร์แอบใช้ทรัพยากรเครื่องทำงานเบื้องหลัง"}
+    ]
+};
+
+const missionInfo = {
+    1: { title: "SECTOR 01: SECURITY", color: "#00d2ff" },
+    2: { title: "SECTOR 02: ETHICS", color: "#2ecc71" },
+    3: { title: "SECTOR 03: THREATS", color: "#e74c3c" }
+};
+
+let gameState = "NAME_INPUT", currentLevel = 1, unlockedLevel = 1;
+let score = 0, qAnswered = 0, lives = 5, shipIdx = 0;
+let stars = [], items = [], hazards = [], particles = [];
+let player = { x: 0, y: 0 }; 
+let keys = {}, selectedAnsIdx = 0, selectedLevelIdx = 1;
+let currentQuizSet = [];
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+function resize() { 
+    canvas.width = window.innerWidth; 
+    canvas.height = window.innerHeight; 
+    player.y = canvas.height - 150; 
+    player.x = canvas.width / 2; 
+}
+window.addEventListener("resize", resize); resize();
+
+// --- Input Logic ---
+window.addEventListener("keydown", e => {
+    keys[e.code] = true;
+    if(e.code === "Enter") {
+        if(gameState === "NAME_INPUT") handleStart();
+        else if(gameState === "HOW_TO") goToShipSelect();
+        else if(gameState === "SELECT_SHIP") confirmShip();
+        else if(gameState === "SELECT_LEVEL") { currentLevel = selectedLevelIdx; showPreReview(); }
+        else if(gameState === "PRE_REVIEW") launchMission();
+        else if(gameState === "QUIZ") checkAnswer(selectedAnsIdx);
+        else if(gameState === "SUMMARY") location.reload();
+    }
+    
+    if(gameState === "SELECT_SHIP") {
+        if(e.code === "ArrowLeft" || e.code === "KeyA") { shipIdx = (shipIdx - 1 + 3) % 3; updateShipMenu(); }
+        if(e.code === "ArrowRight" || e.code === "KeyD") { shipIdx = (shipIdx + 1) % 3; updateShipMenu(); }
+    }
+    if(gameState === "SELECT_LEVEL") {
+        if(e.code === "KeyW" || e.code === "ArrowUp") { selectedLevelIdx = Math.max(1, selectedLevelIdx - 1); updateLevelMenu(); }
+        if(e.code === "KeyS" || e.code === "ArrowDown") { selectedLevelIdx = Math.min(unlockedLevel, selectedLevelIdx + 1); updateLevelMenu(); }
+    }
+    if(gameState === "QUIZ") {
+        if(e.code === "KeyW" || e.code === "ArrowUp") { selectedAnsIdx = (selectedAnsIdx - 1 + 4) % 4; updateQuizUI(); }
+        if(e.code === "KeyS" || e.code === "ArrowDown") { selectedAnsIdx = (selectedAnsIdx + 1) % 4; updateQuizUI(); }
+    }
+});
+window.addEventListener("keyup", e => keys[e.code] = false);
+
+// --- Screen Handlers ---
+function handleStart() {
+    if(!document.getElementById("playerName").value) return;
+    audioCtx.resume();
+    gameState = "HOW_TO"; 
+    document.getElementById("screen-name").style.display="none"; 
+    document.getElementById("screen-how").style.display="block";
+}
+
+function goToShipSelect() {
+    gameState = "SELECT_SHIP";
+    document.getElementById("screen-how").style.display = "none";
+    document.getElementById("screen-ship").style.display = "block";
+    updateShipMenu();
+}
+
+function updateShipMenu() { 
+    [0,1,2].forEach(i => document.getElementById(`ship-${i}`).className = `ship-option ${i === shipIdx ? 'selected' : ''}`); 
+}
+
+function confirmShip() { 
+    gameState = "SELECT_LEVEL"; 
+    document.getElementById("screen-ship").style.display="none"; 
+    document.getElementById("screen-level").style.display="block"; 
+    updateLevelMenu(); 
+}
+
+function updateLevelMenu() {
+    const list = document.getElementById("level-list"); list.innerHTML = "";
+    [1,2,3].forEach(id => {
+        const div = document.createElement("div"); 
+        div.className = `menu-item ${id > unlockedLevel ? 'locked' : ''} ${id === selectedLevelIdx ? 'selected' : ''}`;
+        div.style.padding = "15px"; div.style.margin = "10px 0"; div.style.borderRadius = "5px";
+        div.style.border = "1px solid rgba(0,210,255,0.3)";
+        if(id === selectedLevelIdx) { div.style.background = "var(--primary)"; div.style.color = "#000"; }
+        div.innerText = missionInfo[id].title + (id > unlockedLevel ? " [LOCKED]" : "");
+        list.appendChild(div);
+    });
+}
+
+function showPreReview() {
+    document.documentElement.style.setProperty('--primary', missionInfo[currentLevel].color);
+    gameState = "PRE_REVIEW";
+    document.getElementById("briefing-title").innerText = missionInfo[currentLevel].title;
+    const content = document.getElementById("pre-review-content");
+    content.innerHTML = bigQuizPool[currentLevel].slice(0, 3).map((item) => `
+        <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:5px; margin-bottom:10px; border-left:3px solid var(--primary);">
+            <b style="color:var(--primary)">• ${item.q}</b><br>
+            <small style="color:#ddd;">💡 Hint: ${item.why}</small>
+        </div>`).join("");
+    document.getElementById("screen-level").style.display = "none";
+    document.getElementById("screen-pre-review").style.display = "block";
+}
+
+function launchMission() {
+    document.getElementById("screen-pre-review").style.display = "none";
+    document.getElementById("game-ui").style.display = "block";
+    const pName = document.getElementById("playerName").value.toUpperCase();
+    document.getElementById("ui-info").innerHTML = `PILOT: ${pName}`;
+    currentQuizSet = [...bigQuizPool[currentLevel]].sort(() => Math.random() - 0.5);
+    gameState = "PLAYING"; score = 0; qAnswered = 0; lives = 5; items = []; hazards = []; particles = [];
+    updateShieldBar();
+    initStars(); loop();
+}
+
+function updateShieldBar() {
+    const bar = document.getElementById("shield-bar");
+    const perc = (lives / 5) * 100;
+    bar.style.width = perc + "%";
+    if(perc <= 40) bar.style.background = "var(--danger)";
+    else if(perc <= 60) bar.style.background = "var(--accent)";
+    else bar.style.background = "var(--primary)";
+}
+
+function createExplosion(x, y, color) {
+    for(let i=0; i<10; i++) {
+        particles.push({ x, y, vx: (Math.random()-0.5)*10, vy: (Math.random()-0.5)*10, life: 1, color });
+    }
+}
+
+function resetToLevelSelect(msg) {
+    sfx.hit();
+    alert(msg);
+    gameState = "SELECT_LEVEL";
+    document.getElementById("game-ui").style.display = "none";
+    document.getElementById("overlay-screen").style.display = "none";
+    document.getElementById("screen-level").style.display = "block";
+    updateLevelMenu();
+}
+
+function openQuiz() {
+    sfx.collect();
+    gameState = "QUIZ"; selectedAnsIdx = 0;
+    const q = currentQuizSet[qAnswered % currentQuizSet.length];
+    document.getElementById("overlay-screen").style.display = "block";
+    document.getElementById("overlay-content").innerHTML = `
+        <div class="en" style="color:var(--primary); font-size:12px;">> DATA_RECOVERY: ${qAnswered+1}/20</div>
+        <h3 style="font-size:20px; margin:15px 0; color:#fff; line-height:1.4;">${q.q}</h3>
+        ${q.opts.map((o, i) => `<div class="ans-item" id="opt-${i}" onclick="checkAnswer(${i})">${o}</div>`).join("")}
+        <div id="fb" style="display:none; margin-top:15px; border-top:1px solid rgba(0,210,255,0.2); padding-top:10px;"></div>
+    `;
+    updateQuizUI();
+}
+
+function updateQuizUI() {
+    const items = document.querySelectorAll(".ans-item");
+    items.forEach((item, i) => {
+        item.classList.remove("selected");
+        if(i === selectedAnsIdx) item.classList.add("selected");
+    });
+}
+
+function checkAnswer(idx) {
+    if(gameState !== "QUIZ") return;
+    const q = currentQuizSet[qAnswered % currentQuizSet.length];
+    const items = document.querySelectorAll(".ans-item");
+    const fb = document.getElementById("fb"); fb.style.display = "block";
+    gameState = "QUIZ_RESULT";
+    
+    if(idx === q.a) { 
+        sfx.correct();
+        items[idx].classList.add("correct"); score += 0.5; 
+        fb.innerHTML = `<span class="en" style="color:var(--success);">[ ACCESS GRANTED ]</span><br><small style="color:#ccc;">${q.why}</small>`; 
+    } else { 
+        sfx.wrong();
+        items[idx].classList.add("wrong"); items[q.a].classList.add("correct"); lives--; 
+        fb.innerHTML = `<span class="en" style="color:var(--danger);">[ ACCESS DENIED ]</span><br><small style="color:#ccc;">${q.why}</small>`; 
+    }
+    
+    qAnswered++;
+    document.getElementById("ui-score").innerText = score.toFixed(1);
+    updateShieldBar();
+    
+    setTimeout(() => {
+        if(lives <= 0) {
+            resetToLevelSelect("MISSION FAILED: SHIELD DEPLETED");
+        } else if(qAnswered >= 20) {
+            document.getElementById("overlay-screen").style.display = "none";
+            if(currentLevel === 3) {
+                showSummary();
+            } else { 
+                unlockedLevel = Math.max(unlockedLevel, currentLevel + 1); 
+                gameState="SELECT_LEVEL"; 
+                document.getElementById("game-ui").style.display="none"; 
+                document.getElementById("screen-level").style.display="block"; 
+                updateLevelMenu(); 
+            } 
+        } else {
+            document.getElementById("overlay-screen").style.display = "none";
+            gameState = "PLAYING"; 
+            loop();
+        }
+    }, 2000);
+}
+
+function showSummary() { 
+    gameState = "SUMMARY"; 
+    document.getElementById("game-ui").style.display = "none"; 
+    document.getElementById("screen-summary").style.display = "block"; 
+    document.getElementById("final-score").innerText = score.toFixed(1); 
+}
+
+// --- ฟังก์ชัน Loop การทำงานหลัก ---
+function loop() {
+    if(gameState !== "PLAYING") return;
+    
+    // การเคลื่อนที่
+    let speed = 7;
+    if(keys["KeyA"] || keys["ArrowLeft"]) player.x -= speed;
+    if(keys["KeyD"] || keys["ArrowRight"]) player.x += speed;
+    if(keys["KeyW"] || keys["ArrowUp"]) player.y -= speed;
+    if(keys["KeyS"] || keys["ArrowDown"]) player.y += speed;
+    
+    player.x = Math.max(40, Math.min(canvas.width - 40, player.x));
+    player.y = Math.max(40, Math.min(canvas.height - 40, player.y));
+
+    // วาดพื้นหลัง
+    ctx.fillStyle = "#000510"; ctx.fillRect(0,0,canvas.width, canvas.height);
+    stars.forEach(s => { 
+        s.y += s.s; if(s.y > canvas.height) s.y = 0; 
+        ctx.fillStyle = `rgba(255,255,255,${s.o})`; 
+        ctx.fillRect(s.x, s.y, s.sz, s.sz); 
+    });
+
+    particles.forEach((p, i) => {
+        p.x += p.vx; p.y += p.vy; p.life -= 0.02;
+        if(p.life <= 0) particles.splice(i, 1);
+        ctx.fillStyle = p.color; ctx.globalAlpha = p.life;
+        ctx.fillRect(p.x, p.y, 4, 4); ctx.globalAlpha = 1;
+    });
+
+    // --- ปรับปรุงด่าน 3 ให้เห็นไอคอนชัดเจนขึ้น ---
+    let spawnRate = (currentLevel === 3) ? 0.03 : 0.015; // ด่าน 3 ของตกบ่อยขึ้น 2 เท่า
+    if(Math.random() < spawnRate) items.push({x: Math.random()*canvas.width, y: -50});
+    if(currentLevel > 1 && Math.random() < 0.008) hazards.push({x: Math.random()*canvas.width, y: -50});
+
+    // วาดไอคอนกู้ข้อมูล (📟)
+    items.forEach((it, i) => { 
+        it.y += 3.5; 
+        
+        if(currentLevel === 3) {
+            // ด่าน 3: เพิ่มเอฟเฟกต์ออร่าสีขาวให้เห็นชัดสุดๆ
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = "#ffffff";
+            ctx.font = "38px Arial"; 
+            
+            // วาดวงแหวนนำสายตารอบไอคอน
+            ctx.beginPath();
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.4)";
+            ctx.lineWidth = 2;
+            ctx.arc(it.x, it.y - 10, 25, 0, Math.PI * 2);
+            ctx.stroke();
+        } else {
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = varColor();
+            ctx.font = "28px Arial";
+        }
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText("📟", it.x - 14, it.y);
+        ctx.shadowBlur = 0;
+
+        if(Math.hypot(it.x-player.x, it.y-player.y) < 40) { 
+            items.splice(i,1); openQuiz(); 
+        }
+        if(it.y > canvas.height) items.splice(i, 1);
+    });
+
+    // วาดไวรัส (👾)
+    hazards.forEach((h, i) => { 
+        h.y += 5; 
+        ctx.shadowBlur = 15; ctx.shadowColor = "#ff4757";
+        ctx.font = "32px Arial"; ctx.fillText("👾", h.x-16, h.y);
+        ctx.shadowBlur = 0;
+        if(Math.hypot(h.x-player.x, h.y-player.y) < 35) { 
+            createExplosion(h.x, h.y, "#ff4757");
+            hazards.splice(i,1); lives--; 
+            updateShieldBar();
+            if(lives <= 0) resetToLevelSelect("MISSION FAILED: VIRUS BREACHED SHIELD");
+        }
+        if(h.y > canvas.height) hazards.splice(i, 1);
+    });
+
+    // วาดตัวละคร (Ship)
+    ctx.shadowBlur = 20; ctx.shadowColor = varColor();
+    ctx.fillStyle = varColor();
+    ctx.beginPath();
+    ctx.arc(player.x, player.y + 25 + Math.random()*8, 8, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.font = "50px Arial"; 
+    ctx.fillText(["🛸", "🚀", "🛰️"][shipIdx], player.x-25, player.y+15);
+    ctx.shadowBlur = 0;
+
+    requestAnimationFrame(loop);
+}
+
+function varColor() { return getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(); }
+function initStars() { 
+    stars=[]; 
+    for(let i=0; i<120; i++) stars.push({
+        x:Math.random()*canvas.width, y:Math.random()*canvas.height, 
+        s:Math.random()*2+1, o:Math.random(), sz: Math.random()*2
+    }); 
+}
+</script>
+</body>
+</html>
